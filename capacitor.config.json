@@ -1,0 +1,8 @@
+{
+  "appId": "com.sailor.discountscanner",
+  "appName": "Discount Scanner",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}

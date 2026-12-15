@@ -1,0 +1,11 @@
+{
+  "name": "sailor-discount-scanner",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sailor Victory Day discount scanner - Android app",
+  "dependencies": {
+    "@capacitor/android": "9.1.1",
+    "@capacitor/cli": "9.1.1",
+    "@capacitor/core": "9.1.1"
+  }
+}

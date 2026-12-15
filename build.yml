@@ -1,0 +1,75 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Check Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" || true
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Install Capacitor
+        run: npm install
+
+      - name: Copy app files
+        run: |
+          mkdir -p www
+          cp index.html manifest.json xlsx.full.min.js zxing.min.js icon-180.png icon-192.png icon-512.png www/
+
+      - name: Create Android project
+        run: npx cap add android
+
+      - name: Allow camera
+        run: |
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />#' android/app/src/main/AndroidManifest.xml
+          grep -n "CAMERA" android/app/src/main/AndroidManifest.xml
+
+      - name: App icon
+        run: |
+          mkdir -p assets
+          cp icon-512.png assets/icon-only.png
+          npx --yes @capacitor/assets@3.0.5 generate --android --iconBackgroundColor '#006a4e' --iconBackgroundColorDark '#006a4e' || echo "Icon step skipped, default icon used"
+
+      - name: Sync
+        run: npx cap sync android
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../Sailor-Discount-Scanner.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sailor-Discount-Scanner-APK
+          path: Sailor-Discount-Scanner.apk
+
+      - name: Publish APK in Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Discount Scanner ${{ github.run_number }}
+          files: Sailor-Discount-Scanner.apk
